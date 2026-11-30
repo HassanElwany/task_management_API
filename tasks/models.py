@@ -67,7 +67,7 @@ class Task(models.Model):
 
     def clean(self):
         """Validate that the due_date is in the future."""
-        if self.due_date and self.due_date < now():
+        if self.due_date and self.due_date <= now():
             raise ValidationError("The due date must be in the future.")
 
     class Meta:

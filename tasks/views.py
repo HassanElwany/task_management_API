@@ -1,6 +1,6 @@
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions
 from rest_framework.response import Response
-from django.utils.timezone import now
+
 from .models import Task
 from .serializers import TaskSerializer
 
@@ -23,13 +23,24 @@ class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         return Task.objects.filter(owner=self.request.user)
 
+    def perform_update(self, serializer):
+        serializer.save(owner=self.request.user)
+
 
 class TaskMarkCompleteView(generics.UpdateAPIView):
+    """Mark one of the caller's pending tasks as completed.
+
+    PUT and PATCH are both accepted. The body is ignored: this URL only
+    completes the task, including when the due date has already passed.
+    """
+
     serializer_class = TaskSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         return Task.objects.filter(owner=self.request.user, status='Pending')
 
-    def perform_update(self, serializer):
-        serializer.save(status='Completed', completed_at=now())
+    def update(self, request, *args, **kwargs):
+        task = self.get_object()
+        task.mark_complete()
+        return Response(self.get_serializer(task).data)
